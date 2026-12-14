@@ -1,4 +1,5 @@
 import "server-only";
+import { combineOverview } from "./overview";
 import { requireAdmin } from "./auth";
 export type Media = {
   id: string;
@@ -87,6 +88,26 @@ export async function read<T>(
   id?: string,
 ): Promise<T> {
   const { client } = await requireAdmin();
+  return readWithClient<T>(client, kind, query, page, id);
+}
+
+type AdminClient = Awaited<ReturnType<typeof requireAdmin>>["client"];
+
+export async function readOverview() {
+  const { client } = await requireAdmin();
+  const [live, sample] = await Promise.all([
+    readWithClient<Overview>(client, "overview"),
+    client.rpc("quip_admin_demo").then(
+      ({ data, error }) => error ? null : data,
+      () => null,
+    ),
+  ]);
+  return { live, combined: combineOverview(live, sample) };
+}
+
+async function readWithClient<T>(
+  client: AdminClient, kind: string, query = "", page = 0, id?: string,
+): Promise<T> {
   const { data, error } = await client.rpc("admin_read", {
     p_kind: kind,
     p_query: query,

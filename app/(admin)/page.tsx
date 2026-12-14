@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { read, date, type Overview } from "../../lib/data";
+import { readOverview, date } from "../../lib/data";
 import { PageHeading, Empty, Badge } from "../components/ui";
 export default async function OverviewPage() {
-  const d = await read<Overview>("overview"),
+  const { live, combined } = await readOverview();
+  const d = combined ?? live,
     approval = d.votes ? Math.round((d.upvotes / d.votes) * 100) : 0,
     max = Math.max(1, ...d.activity.flatMap((a) => [a.media, a.votes]));
   return (
@@ -18,13 +19,17 @@ export default async function OverviewPage() {
         </Link></div>
       </PageHeading>
       <div className="overview-note">
-        <span className="live-dot" /> Live database snapshot <span>·</span>{" "}
-        Updates automatically{" "}
+        <span className="live-dot" />
+        <span>
+          {combined ? (
+            <><strong>Live + sample data</strong> · Totals and chart include simulated activity. Links open live records only.</>
+          ) : "Live data only · Sample activity unavailable"}
+        </span>
         <Link href="/media">Explore the library ↗</Link>
       </div>
       <section className="stats" aria-label="Community statistics">
         {[
-          ["Community", d.profiles, "Registered profiles", "♙", "/users"],
+          ["Community", d.profiles, combined ? `${live.profiles} registered · ${d.profiles - live.profiles} sample` : "Registered profiles", "♙", "/users"],
           [
             "Media library",
             d.media,
@@ -113,8 +118,8 @@ export default async function OverviewPage() {
             ))}
           </div>
           <div className="chart-bottom">
-            <span>Creation is only half the story.</span>
-            <b>{d.generations} AI generation runs, all time</b>
+            <span>{combined ? `Includes ${d.media - live.media} sample posts and ${d.votes - live.votes} sample reactions` : "Live activity only"}</span>
+            <b>{d.generations} live AI generation runs, all time</b>
           </div>
         </section>
 
@@ -123,7 +128,7 @@ export default async function OverviewPage() {
         <section className="panel">
           <div className="panel-title">
             <div>
-              <span className="eyebrow">THE PEOPLE HAVE SPOKEN</span>
+              <span className="eyebrow">LIVE COMMUNITY</span>
               <h2>Community favorites</h2>
             </div>
             <Link href="/ratings" className="text-link">
@@ -155,7 +160,7 @@ export default async function OverviewPage() {
         <section className="panel">
           <div className="panel-title">
             <div>
-              <span className="eyebrow">FINDING THE FUNNY</span>
+              <span className="eyebrow">LIVE MEDIA</span>
               <h2>Style check</h2>
             </div>
           </div>
